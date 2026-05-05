@@ -1,3 +1,54 @@
+# ⚡ FairFeed
+### Algorithmic Justice for Social Content — Recency, Quality, Fairness. All Three.
+
+## Problem Statement
+Social media platforms suffer from feedback loop amplification — early posted 
+content dominates visibility regardless of quality. Late-posted high-quality 
+content never surfaces because ranking algorithms reward early engagement, 
+creating a rich-get-richer effect that silences diverse voices and stales feeds.
+
+## Proposed Solution
+FairFeed is a feed ranking system that balances recency, quality, and fairness 
+using a time-decay normalized scoring engine with exposure balancing. A live 
+simulation dashboard lets platform operators visualize content distribution 
+under different fairness policies — making the algorithm transparent and tuneable 
+in real time.
+
+## Technology Stack
+| Layer              | Technology                          |
+|--------------------|-------------------------------------|
+| Frontend           | Next.js 14 + Tailwind CSS           |
+| Ranking Engine     | Custom JS scoring algorithm         |
+| Realtime Feed      | Supabase Realtime                   |
+| Database           | Supabase (PostgreSQL)               |
+| Auth               | Clerk                               |
+| Charts/Simulation  | Recharts                            |
+| Deployment         | Vercel                              |
+
+## Setup Instructions
+1. Clone the repo
+   git clone https://github.com/your-username/fairfeed.git
+   cd fairfeed
+
+2. Install dependencies
+   npm install
+
+3. Configure environment variables
+   cp .env.example .env
+   Fill in Supabase and Clerk keys
+
+4. Set up Supabase
+   - Create project at supabase.com
+   - Run /supabase/schema.sql in SQL editor
+   - Enable RLS on all tables
+   - Enable Realtime on posts and engagements tables
+   - Enable Email auth under Authentication → Providers
+
+5. Run dev server
+   npm run dev
+   Open http://localhost:3000
+
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
