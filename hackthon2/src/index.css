@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #080D1A;
+  --color-surface: #0F1623;
+  --color-surface-2: #161E2E;
+  --color-border: #1E2A3D;
+  --color-primary: #4F8EF7;
+  --color-accent: #00E5BE;
+  --color-fair: #10B981;
+  --color-trending: #F59E0B;
+  --color-danger: #EF4444;
+  --color-text-main: #EEF2FF;
+  --color-text-muted: #64748B;
+
+  --font-display: "Syne", sans-serif;
+  --font-heading: "Syne", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-mono: "DM Mono", monospace;
+}
+
+:root {
+  background-color: var(--color-background);
+  color: var(--color-text-main);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+}
+
+::selection {
+  background: var(--color-primary);
+  color: #fff;
+}
