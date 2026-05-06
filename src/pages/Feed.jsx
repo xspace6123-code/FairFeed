@@ -116,15 +116,11 @@ export default function Feed() {
   const fetchPosts = async () => {
     setLoading(true)
     try {
-      let query = supabase
+      const { data, error } = await supabase
         .from('posts')
         .select('*, users(username, avatar_url)')
-        .order('fair_score', { ascending: false })
+        .order('created_at', { ascending: false })
 
-      if (filter === 'Trending') query = query.eq('is_trending', true)
-      if (filter === 'New') query = query.order('created_at', { ascending: false })
-
-      const { data, error } = await query
       if (error) throw error
 
       const rawPosts = data || []
@@ -143,26 +139,63 @@ export default function Feed() {
       const allEng = engagements || []
       const allCom = comments || []
 
-      const enriched = rawPosts.map(post => ({
-        ...post,
-        likes_count: allEng.filter(e => e.post_id === post.id && e.type === 'like').length,
-        views_count: allEng.filter(e => e.post_id === post.id && e.type === 'view').length,
-        shares_count: allEng.filter(e => e.post_id === post.id && e.type === 'share').length,
-        saves_count: allEng.filter(e => e.post_id === post.id && e.type === 'save').length,
-        comments_count: allCom.filter(c => c.post_id === post.id).length,
+      const enriched = rawPosts.map(post => {
+        const likes = allEng.filter(e => e.post_id === post.id && e.type === 'like').length
+        const views = allEng.filter(e => e.post_id === post.id && e.type === 'view').length
+        const shares = allEng.filter(e => e.post_id === post.id && e.type === 'share').length
+        const saves = allEng.filter(e => e.post_id === post.id && e.type === 'save').length
+        const commentsCount = allCom.filter(c => c.post_id === post.id).length
+
+        const ageHours = (Date.now() - new Date(post.created_at).getTime()) / 3_600_000
+        const recency = Math.max(0, 1 - ageHours / 72)
+        const engagement = likes * 1 + commentsCount * 2 + shares * 0.5
+        const reach = views > 0 ? Math.log10(views + 1) : 0
+        const fair_score = Math.round((engagement * 0.5 + reach * 0.3 + recency * 100 * 0.2) * 10) / 10
+        const trending_score = (likes * 2) + (shares * 3) + (commentsCount * 2) + views + fair_score
+
+        return {
+          ...post,
+          likes_count: likes,
+          views_count: views,
+          shares_count: shares,
+          saves_count: saves,
+          comments_count: commentsCount,
+          fair_score,
+          trending_score
+        }
+      })
+
+      const sortedByTrending = [...enriched].sort((a, b) => b.trending_score - a.trending_score)
+      const topTrendingIds = sortedByTrending.slice(0, 5).map(p => p.id)
+
+      let finalPosts = enriched.map(p => ({
+        ...p,
+        is_trending: topTrendingIds.includes(p.id)
       }))
 
-      setPosts(enriched)
+      if (filter === 'Trending') {
+        finalPosts = finalPosts.filter(p => p.is_trending)
+          .sort((a, b) => b.trending_score - a.trending_score)
+      } else if (filter === 'Boosted') {
+        finalPosts = finalPosts.filter(p => p.fair_score >= 5)
+          .sort((a, b) => b.fair_score - a.fair_score)
+      } else if (filter === 'New') {
+        finalPosts = finalPosts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      } else {
+        finalPosts = finalPosts.sort((a, b) => b.fair_score - a.fair_score)
+      }
+
+      setPosts(finalPosts)
     } catch (err) {
       console.error(err)
     } finally {
       setLoading(false)
     }
   }
+
   const handleEngage = async (postId, type) => {
     if (!user) return toast.error('Please login to engage')
 
-    // Optimistically update the count
     setPosts(prev => prev.map(p => {
       if (p.id !== postId) return p
       const key = `${type}s_count`
@@ -178,14 +211,12 @@ export default function Feed() {
       if (error) throw error
 
       if (type === 'share') {
-        // Copy post URL to clipboard on share
         await navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`)
         toast.success('Link copied to clipboard!')
       } else {
         toast.success(`${type.charAt(0).toUpperCase() + type.slice(1)}d!`)
       }
     } catch (err) {
-      // Revert optimistic update on failure
       setPosts(prev => prev.map(p => {
         if (p.id !== postId) return p
         const key = `${type}s_count`
